@@ -1,157 +1,248 @@
-Job Tracker (FastAPI + React + Postgres)
+# 💼 Job Tracker App
 
-Lightweight job application tracker for personal use.
-Backend: FastAPI + SQLAlchemy (typed, SA 2.0) • Frontend: React/Vite • DB: Postgres (Docker)
+A **full‑stack web application** to manage and track job applications. Built as a portfolio project to demonstrate end‑to‑end development with **FastAPI**, **React + Vite**, and **PostgreSQL (Neon)**. The app runs locally (screenshots recommended for portfolio), with optional cloud deployment paths.
 
-Prerequisites
+---
 
-Python 3.11+
+## 🚀 Overview
 
-Node.js 18+ (for the frontend)
+The **Job Tracker App** centralizes your job‑hunt: store roles, companies, statuses, notes, and reminders—backed by a real database and a typed React UI.
 
-Docker (for Postgres)
+> This repo is set up to run locally. Screenshots of the UI and API docs can be added under `/screenshots`.
 
-1) Start PostgreSQL (Docker)
-docker run --name jt-pg \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_DB=jobtracker \
-  -p 5433:5432 -d postgres:16
+---
 
+## 🧩 Features
 
-This exposes Postgres at postgresql://postgres:postgres@localhost:5433/jobtracker.
+### 👤 Authentication
+- JWT‑based login/registration
+- Password hashing via `bcrypt`
 
-2) Backend setup
+### 📂 Application Management
+- CRUD for applications (company, role, location, status, source, notes, etc.)
+- Timestamps and last‑updated tracking
 
-From repo root:
+### 🗒️ Notes & Reminders
+- Per‑application notes
+- Reminder stubs (extendable to notifications/scheduler)
 
-make venv
-make install
+### 🧮 Data Layer
+- **PostgreSQL (Neon)** as the primary datastore
+- **SQLAlchemy** models + **Alembic** migrations
 
+### 📎 Documents (Planned)
+- Future integration with **AWS S3** for uploads (resumes, offer letters, interview prep docs)
 
-Create backend/.env:
+---
 
-# backend/.env
-DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5433/jobtracker
-JWT_SECRET=change-me-in-prod
+## 🧠 Tech Stack
+
+| Layer        | Technology                                              |
+|--------------|----------------------------------------------------------|
+| Frontend     | React + Vite + TypeScript + Tailwind CSS                |
+| Backend      | FastAPI (Uvicorn), Pydantic, SQLAlchemy, Alembic        |
+| Database     | PostgreSQL (Neon Serverless)                            |
+| Auth         | JWT tokens + `bcrypt` password hashing                   |
+| Tooling      | npm, Node, Python 3, Axios                              |
+
+---
+
+## 🖥️ Local Setup
+
+### 1) Clone
+```bash
+git clone git@github.com:dipalthaker/job-tracker-app.git
+cd job-tracker-app
+```
+
+### 2) Backend (FastAPI)
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create `.env` in **backend/** (adjust the connection string):
+```
+DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@HOST:PORT/DB?sslmode=require
+JWT_SECRET=change_me_long_random
 JWT_EXPIRE_MINUTES=10080
 ALLOWED_ORIGINS=http://localhost:5173
 LOG_LEVEL=info
+```
 
-
-Run migrations / create tables:
-
-make migrate
-
+Run DB migrations (if Alembic is configured):
+```bash
+alembic upgrade head
+```
 
 Run API:
+```bash
+uvicorn app.main:app --reload
+# Swagger: http://localhost:8000/docs
+```
 
-make run-api
-# http://127.0.0.1:8000
+### 3) Frontend (React + Vite)
+```bash
+cd ../frontend
+npm install
+npm run dev
+# App: http://localhost:5173
+```
 
+> If the frontend needs the API URL at build/dev time, create **frontend/.env**:
+```
+VITE_API_URL=http://localhost:8000
+```
 
-Optional: reset DB
+---
 
-make reset-db
+## 📸 Screenshots
 
-3) Frontend setup
+Place screenshots under `/screenshots` and reference them here:
+- Login / Register
+- Applications list & detail
+- Notes / Reminders
+- FastAPI Swagger (`/docs`)
 
-From repo root, in a new terminal:
+---
 
-make web
-# http://localhost:5173
+## 🔮 Future Scope
 
-Makefile cheatsheet
-make venv        # create virtualenv at backend/.venv
-make install     # install backend deps from backend/requirements.txt
-make migrate     # run alembic upgrade head
-make run-api     # start FastAPI with reload
-make reset-db    # drop & recreate tables (dev only)
-make lint-py     # ruff + mypy (via venv)
-make format-py   # ruff format
-make web         # start frontend (npm install + dev)
+### 🧾 AWS S3 Integration (Documents)
+- Add S3 bucket (private), IAM user with least‑privilege policy
+- Backend: `boto3` integration for uploads + pre‑signed URLs
+- Endpoint flow:
+  1) Client requests pre‑signed PUT URL (`/documents/upload-url`)
+  2) Client uploads directly to S3 using that URL
+  3) Backend stores `s3_key`, filename, metadata in `documents` table
+- Optional: virus scanning hook / file type validation
 
+Example FastAPI snippet (outline):
+```python
+import uuid
+import boto3
 
-Postgres helpers:
+from fastapi import APIRouter
 
-docker ps (check container)
+router = APIRouter()
+s3 = boto3.client("s3", region_name="us-east-1")
+BUCKET = "your-bucket-name"
 
-docker logs jt-pg | head (health)
+@router.post("/documents/upload-url")
+def create_upload_url(filename: str, content_type: str):
+    key = f"docs/{uuid.uuid4()}_{filename}"
+    url = s3.generate_presigned_url(
+        ClientMethod="put_object",
+        Params={"Bucket": BUCKET, "Key": key, "ContentType": content_type},
+        ExpiresIn=60 * 5,  # 5 minutes
+    )
+    return {"upload_url": url, "key": key}
+```
 
-docker exec -it jt-pg psql -U postgres -d jobtracker -c "\dt" (list tables)
+---
 
-Project structure
-job-tracker/
-  backend/
-    app/
-      routers/        # auth, applications, tags, notes, contacts, stages, reminders, documents
-      models.py       # SQLAlchemy 2.0 typed models (Mapped[...])
-      db.py           # engine, SessionLocal, Declarative Base
-      config.py       # Pydantic BaseSettings (reads backend/.env)
-      security.py     # JWT, password hashing
-      main.py         # FastAPI app, CORS
-    alembic/          # migrations
-    .venv/            # virtual environment
-    requirements.txt
-    pyproject.toml    # ruff + mypy config
-  frontend/
-    ...               # Vite + React app
-  Makefile
-  .pre-commit-config.yaml
-  README.md
+## 📤 Exporting Your Backend Data (CSV / SQL)
 
-Code quality
+Sometimes you want to analyze or back up data outside the app. Here are three reliable approaches.
 
-Install pre-commit (once, inside venv):
+### Option A — **Dump the entire database to `.sql` (recommended for backups)**
+> Produces a single SQL file you can restore with `psql` or load elsewhere.
 
-source backend/.venv/bin/activate
-pip install pre-commit
-pre-commit install
-pre-commit run --all-files
+```bash
+# Install Postgres client tools if needed (macOS):
+brew install libpq
+brew link --force libpq
 
+# Use your Neon connection string (without the sqlalchemy driver prefix)
+export PGDATABASE=DBNAME
+export PGUSER=USER
+export PGPASSWORD=PASSWORD
+export PGHOST=HOST
+export PGPORT=5432
 
-Ruff: lint + format
+pg_dump -h "$PGHOST" -U "$PGUSER" -p "$PGPORT" -d "$PGDATABASE"   --no-owner --no-privileges --format=plain --encoding=UTF8   --file=backup_$(date +%Y%m%d_%H%M%S).sql
+```
 
-Mypy: type-check with SQLAlchemy plugin
+Restore later with:
+```bash
+psql -h "$PGHOST" -U "$PGUSER" -p "$PGPORT" -d "$PGDATABASE" -f backup_YYYYMMDD_HHMMSS.sql
+```
 
-Environment variables
+### Option B — **Export specific tables to CSV using `\copy`**
+> Great for ad‑hoc analysis in Excel/Sheets or Python.
 
-DATABASE_URL
-postgresql+psycopg2://<user>:<pass>@localhost:5433/jobtracker
+```bash
+# One-liner, replace table name (e.g., applications, notes, users)
+psql "host=$PGHOST user=$PGUSER password=$PGPASSWORD dbname=$PGDATABASE port=$PGPORT sslmode=require"   -c "\copy applications TO 'applications_export.csv' CSV HEADER"
+```
 
-JWT_SECRET
-Any long random string (e.g., from openssl rand -hex 32)
+You can also export with a query:
+```bash
+psql "host=$PGHOST user=$PGUSER password=$PGPASSWORD dbname=$PGDATABASE port=$PGPORT sslmode=require"   -c "\copy (SELECT id, company, title, status, created_at FROM applications ORDER BY created_at DESC) TO 'applications_export.csv' CSV HEADER"
+```
 
-JWT_EXPIRE_MINUTES
-Defaults to 10080 (7 days)
+### Option C — **Export with Python (SQLAlchemy + pandas)**
+> Flexible and scriptable; useful for notebooks and custom filters.
 
-ALLOWED_ORIGINS
-http://localhost:5173 during dev
+```python
+# export_data.py
+import os
+import pandas as pd
+from sqlalchemy import create_engine
 
-Common workflows
+DATABASE_URL = os.getenv("DATABASE_URL")  # same as backend .env
+# If using asyncpg in DATABASE_URL, switch to 'postgresql+psycopg2' for pandas/SQLAlchemy sync engine
+sync_url = DATABASE_URL.replace("postgresql+asyncpg", "postgresql+psycopg2")
 
-Create a new migration (after changing models):
+engine = create_engine(sync_url)
 
-cd backend
-. .venv/bin/activate
-alembic revision -m "your message" --autogenerate
-alembic upgrade head
+with engine.begin() as conn:
+    df = pd.read_sql("SELECT * FROM applications ORDER BY created_at DESC", conn)
+    df.to_csv("applications_export.csv", index=False)
+    # export other tables similarly...
+    # pd.read_sql("SELECT * FROM notes", conn).to_csv("notes_export.csv", index=False)
+```
 
+Run it:
+```bash
+pip install pandas psycopg2-binary SQLAlchemy
+export DATABASE_URL="postgresql+psycopg2://USER:PASSWORD@HOST:5432/DB?sslmode=require"
+python export_data.py
+```
 
-Seed dev data (if a seed script exists):
+> **Tip:** Neon provides your credentials in the **“Connect”** panel. Copy the plain Postgres URL and adapt as shown.
 
-make seed
+---
 
-Troubleshooting
+## 🧪 Quick API Smoke Tests
 
-Port conflict on Postgres: change the left side of -p 5433:5432 to another free port and update DATABASE_URL accordingly.
+After starting the backend (`uvicorn app.main:app --reload`):
 
-Docker not running: start Docker Desktop first; then docker ps should list containers.
+```bash
+# Register
+curl -X POST http://localhost:8000/auth/register   -H "Content-Type: application/json"   -d '{"email":"demo@example.com","password":"secret"}'
 
-Ruff/Mypy not found: run inside venv (source backend/.venv/bin/activate) or use full paths backend/.venv/bin/ruff, etc.
+# Login (form or JSON depending on your implementation)
+curl -X POST http://localhost:8000/auth/login   -H "Content-Type: application/json"   -d '{"email":"demo@example.com","password":"secret"}'
+```
 
-CORS errors in frontend: ensure ALLOWED_ORIGINS=http://localhost:5173 and API runs at http://127.0.0.1:8000.
+---
 
-License
+## 🧑‍💻 Author
 
-Personal project — use at your own discretion.
+**Dipal Thaker**  
+MS in Information Management @ UIUC  
+- GitHub: https://github.com/dipalthaker
+- Email: dipalthaker@users.noreply.github.com
+
+---
+
+## 🪄 Acknowledgements
+- FastAPI • Vite • Tailwind CSS • Neon • SQLAlchemy • Alembic
+- Optional infra explored: Render (API), Vercel (UI)
+
+---
+
+> ⭐ If you find this useful or want to collaborate on the AWS S3 doc pipeline, feel free to open an issue or reach out!
