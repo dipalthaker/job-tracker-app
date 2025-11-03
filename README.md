@@ -2,7 +2,7 @@
 
 <p align="center" style="font-size:18px;">
 A full-stack web application to organize, track, and analyze job applications.<br>
-Built with <b>FastAPI</b> · <b>React (Vite)</b> · <b>PostgreSQL</b>
+Built locally with <b>FastAPI</b> · <b>React (Vite)</b> · <b>PostgreSQL</b>
 </p>
 
 <p align="center">
@@ -10,25 +10,23 @@ Built with <b>FastAPI</b> · <b>React (Vite)</b> · <b>PostgreSQL</b>
   <img src="https://img.shields.io/badge/React-Frontend-blue" />
   <img src="https://img.shields.io/badge/PostgreSQL-Database-lightblue" />
   <img src="https://img.shields.io/badge/Alembic-Migrations-yellow" />
-  <img src="https://img.shields.io/badge/Deploy%20Ready-Render%20|%20Vercel%20|%20Neon-orange" />
 </p>
 
 ---
 
 ## 🧭 Overview
 
-Searching and applying for jobs can get chaotic — this project simplifies that.  
-The **Job Tracker** helps users manage their applications across stages such as
-“Applied”, “Interviewing”, “Offer”, or “Rejected”, all in one centralized dashboard.
+Managing multiple job applications can get overwhelming — this app simplifies it.  
+The **Job Tracker** helps users manage all their applications in one place, organized by stage:  
+“Applied”, “Interviewing”, “Offer”, or “Rejected”.
 
 ✨ **Highlights**
-- ✅ Create, update, and delete job applications  
-- 🔐 JWT-based user authentication (bcrypt password hashing)  
-- 🧩 RESTful FastAPI backend with typed Pydantic models  
-- 💾 PostgreSQL database + Alembic migrations  
-- ⚛️ React frontend built with Vite (fast HMR, TS support)  
-- 🌐 CORS configured for local dev (frontend ↔ backend)  
-- 🧠 Clean modular architecture & env-based config  
+- ✅ CRUD operations for job applications  
+- 🔐 JWT-based user authentication (bcrypt hashing)  
+- 🧩 RESTful FastAPI backend with Pydantic validation  
+- 💾 Local PostgreSQL database with Alembic migrations  
+- ⚛️ React frontend built with Vite and TailwindCSS  
+- 🧠 Clear modular architecture, easy to extend for future features  
 
 ---
 
@@ -36,10 +34,10 @@ The **Job Tracker** helps users manage their applications across stages such as
 
 | Layer | Technology |
 |-------|------------|
-| **Frontend** | React (Vite), TypeScript, Axios, React Router, TailwindCSS |
-| **Backend** | FastAPI, SQLAlchemy ORM, Alembic, Pydantic, Uvicorn, JWT |
-| **Database** | PostgreSQL (Neon or local), async CRUD |
-| **Infra/Dev** | Docker-ready, Render (API), Vercel (UI), Neon (DB) |
+| **Frontend** | React (Vite), TypeScript, Axios, TailwindCSS |
+| **Backend** | FastAPI, SQLAlchemy ORM, Alembic, Pydantic, JWT |
+| **Database** | PostgreSQL (local setup) |
+| **Infra / Dev Tools** | Makefile, Python venv, Node.js, npm |
 
 ---
 
@@ -47,7 +45,7 @@ The **Job Tracker** helps users manage their applications across stages such as
 
 ```
 ┌────────────────────┐       ┌────────────────────┐
-│     React UI       │ <---> │    FastAPI API     │ <---> PostgreSQL (Neon/local)
+│     React UI       │ <---> │    FastAPI API     │ <---> PostgreSQL (Local)
 │  (Frontend, Vite)  │       │ (Backend + Auth)   │
 └────────────────────┘       └────────────────────┘
 ```
@@ -63,17 +61,16 @@ job-tracker/
 │  │  ├─ main.py            # FastAPI entrypoint
 │  │  ├─ models.py          # SQLAlchemy models
 │  │  ├─ schemas.py         # Pydantic models
-│  │  ├─ routers/           # API routes (auth, jobs, notes, etc.)
-│  │  └─ core/              # settings, security, db session
-│  ├─ alembic/              # migrations
-│  ├─ alembic.ini
+│  │  ├─ routers/           # API routes (auth, applications, notes, etc.)
+│  │  └─ core/              # settings, db session, auth utils
+│  ├─ alembic/              # database migrations
 │  └─ requirements.txt
 ├─ frontend/
-│  ├─ src/                  # React + Vite + TS
+│  ├─ src/                  # React + Vite + TypeScript
 │  ├─ index.html
 │  └─ package.json
 ├─ screenshots/             # (add your UI/API screenshots here)
-├─ Makefile                 # automation commands
+├─ Makefile                 # shortcuts to start project
 └─ README.md
 ```
 
@@ -90,11 +87,11 @@ make start
 ```
 
 This command will:
-1. Start the backend (FastAPI + Uvicorn)
-2. Start the frontend (Vite dev server)
-3. Automatically link frontend ↔ backend
+1. Start the backend (FastAPI + Uvicorn)  
+2. Start the frontend (Vite dev server)  
+3. Ensure both connect properly on local ports  
 
-> 💡 Perfect for local testing or capturing screenshots for your portfolio.
+> 💡 Ideal for quick demos and screenshots.
 
 ---
 
@@ -116,27 +113,25 @@ source venv/bin/activate   # (Windows: venv\Scripts\activate)
 pip install -r requirements.txt
 ```
 
-Create a `.env` file:
+Create a `.env` file in `backend/`:
 
 ```env
-DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST:PORT/DB?sslmode=require
+DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@localhost:5432/job_tracker_db
 JWT_SECRET=your_secret_key
 JWT_EXPIRE_MINUTES=10080
 ALLOWED_ORIGINS=http://localhost:5173
 LOG_LEVEL=info
 ```
 
-Run Alembic migrations:
-
+Run migrations:
 ```bash
 alembic upgrade head
 ```
 
-Start backend manually:
-
+Start backend:
 ```bash
 uvicorn app.main:app --reload
-# Docs: http://localhost:8000/docs
+# Docs available at: http://localhost:8000/docs
 ```
 
 #### 3️⃣ Frontend Setup
@@ -145,37 +140,51 @@ uvicorn app.main:app --reload
 cd ../frontend
 npm install
 npm run dev
-# App: http://localhost:5173
+# App runs at: http://localhost:5173
+```
+
+---
+
+## 🧪 API Endpoints (Sample)
+
+| Method | Endpoint | Description |
+|--------|-----------|-------------|
+| `POST` | `/auth/register` | Register a user |
+| `POST` | `/auth/login` | Login and get JWT token |
+| `GET`  | `/applications` | Get all job applications |
+| `POST` | `/applications` | Add a new application |
+| `PUT`  | `/applications/{id}` | Update an application |
+| `DELETE` | `/applications/{id}` | Delete an application |
+
+---
+
+## 📸 Screenshots
+
+Add images to `/screenshots` and reference them here for your portfolio:
+
+```md
+![Login Page](screenshots/login.png)
+![Dashboard](screenshots/dashboard.png)
+![Swagger Docs](screenshots/docs.png)
 ```
 
 ---
 
 ## 📤 Exporting Your Data (CSV / SQL)
 
-Export data for analysis or backups.
-
-### A) **Full SQL dump (backup/restore)**
+### Option A — Full SQL Backup
 
 ```bash
-brew install libpq
-brew link --force libpq
-
-export PGHOST=HOST
-export PGPORT=5432
-export PGUSER=USER
-export PGPASSWORD=PASSWORD
-export PGDATABASE=DB
-
-pg_dump -h "$PGHOST" -U "$PGUSER" -p "$PGPORT" -d "$PGDATABASE"   --no-owner --no-privileges --format=plain --encoding=UTF8   --file=backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump -h localhost -U postgres -d job_tracker_db -f backup.sql
 ```
 
-### B) **Export to CSV**
+### Option B — Export a Table to CSV
 
 ```bash
-psql "host=$PGHOST user=$PGUSER password=$PGPASSWORD dbname=$PGDATABASE port=$PGPORT sslmode=require"   -c "\copy applications TO 'applications_export.csv' CSV HEADER"
+psql -h localhost -U postgres -d job_tracker_db -c "\copy applications TO 'applications.csv' CSV HEADER"
 ```
 
-### C) **Python export (pandas + SQLAlchemy)**
+### Option C — Export via Python
 
 ```python
 # export_data.py
@@ -183,32 +192,35 @@ import os
 import pandas as pd
 from sqlalchemy import create_engine
 
-url = os.getenv("DATABASE_URL")
-sync_url = url.replace("postgresql+asyncpg", "postgresql+psycopg2")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:password@localhost:5432/job_tracker_db")
+engine = create_engine(DATABASE_URL)
 
-engine = create_engine(sync_url)
 with engine.begin() as conn:
-    pd.read_sql("SELECT * FROM applications ORDER BY created_at DESC", conn).to_csv("applications_export.csv", index=False)
+    df = pd.read_sql("SELECT * FROM applications ORDER BY created_at DESC", conn)
+    df.to_csv("applications_export.csv", index=False)
+```
+
+Run it:
+```bash
+pip install pandas psycopg2-binary SQLAlchemy
+python export_data.py
 ```
 
 ---
 
-## 🧾 Future Scope
-
-### 🔐 Better Auth UX
-- Refresh tokens & remember-me
-- Password reset via email
+## 🔮 Future Scope
 
 ### 🧾 AWS S3 Document Uploads
-- Private S3 bucket, IAM least-privilege user  
-- FastAPI route for **pre-signed PUT** → client uploads directly  
-- Store `s3_key`, filename, size, content_type in a `documents` table  
+- Private bucket for resume & offer letter storage  
+- FastAPI presigned URL endpoint for secure uploads  
+- Metadata stored in `documents` table  
+- Optional virus scanning & size validation
 
 ### 📊 Analytics Dashboard
-- Success rate by company/stage, time-to-offer, pipeline funnel
+- Track success rates, rejection trends, and interview pipeline visualization
 
-### 👥 Collaboration
-- Multi-user sharing / team boards
+### 👥 Collaboration (Long-term)
+- Multi-user boards for team job tracking
 
 ---
 
@@ -216,4 +228,10 @@ with engine.begin() as conn:
 
 **Dipal Thaker**  
 🎓 MS in Information Management @ University of Illinois Urbana-Champaign  
-🔗 [LinkedIn](https://linkedin.com/in/dipalthaker2) · [GitHub](https://github.com/dipalthaker) · [Mail] (dipalat2@illinois.edu)
+🔗 [LinkedIn](https://linkedin.com/in/dipalthaker2) · [GitHub](https://github.com/dipalthaker)
+
+---
+
+## 🪄 Notes
+This project is currently set up for **local development only**.  
+All cloud deployments (Render, Vercel, Neon) are **optional future integrations**.
